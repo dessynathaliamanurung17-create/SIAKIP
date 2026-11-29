@@ -46,9 +46,9 @@
                 <div class="relative z-10">
                     <p class="text-sm text-slate-300 leading-relaxed max-w-md mx-auto">
                         @if ($mode === 'enroll')
-                            <span class="font-semibold text-white">Wajah belum terdaftar.</span> Silakan hadapkan wajah tegak ke arah kamera. Sistem hanya menyimpan representasi numerik terenkripsi (*face vector*), bukan foto fisik.
+                            <span class="font-semibold text-white">Wajah belum terdaftar.</span> Ikuti uji <span class="text-sky-300 font-semibold">Liveness Detection</span> (toleh kepala &amp; kedipkan mata) untuk mencegah pemalsuan foto, lalu sistem menyimpan vektor numerik terenkripsi.
                         @else
-                            <span class="font-semibold text-white">Login berhasil.</span> Lakukan pemindaian wajah untuk memastikan otentikasi identitas Anda.
+                            <span class="font-semibold text-white">Login berhasil.</span> Ikuti uji <span class="text-sky-300 font-semibold">Liveness Detection</span> (toleh kepala &amp; kedipkan mata) untuk memastikan autentikasi wajah asli Anda.
                         @endif
                     </p>
                 </div>
@@ -84,6 +84,13 @@
                         <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
                         LIVE CAMERA
                     </div>
+                </div>
+
+                <!-- PROGRES ACTIVE LIVENESS DETECTION (ANTI-SPOOFING) -->
+                <div id="liveness-steps" class="hidden flex flex-wrap items-center justify-center gap-2">
+                    <span id="liveness-step-1" class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border bg-slate-800/70 text-slate-400 border-slate-700/70">○ 1. Toleh Kepala</span>
+                    <span id="liveness-step-2" class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border bg-slate-800/70 text-slate-400 border-slate-700/70">○ 2. Kedipkan Mata</span>
+                    <span id="liveness-step-3" class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border bg-slate-800/70 text-slate-400 border-slate-700/70">○ 3. Pindai Wajah</span>
                 </div>
 
                 <!-- STATUS PEMINDAIAN (ID status DIPERTAHANKAN) -->

@@ -124,7 +124,7 @@
                     <div>
                         <h4 class="font-bold text-base text-slate-900">Backup Database</h4>
                         <p class="text-xs text-slate-500 mt-0.5">
-                            Backup otomatis setiap 00:00 WIB (terenkripsi).
+                            Backup otomatis setiap 02:00 WIB (terenkripsi).
                         </p>
                     </div>
 

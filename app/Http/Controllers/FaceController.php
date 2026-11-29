@@ -25,8 +25,10 @@ class FaceController extends Controller
     public function enroll(Request $request)
     {
         $request->validate([
-            'descriptor'   => ['required', 'array', 'size:128'],
-            'descriptor.*' => ['required', 'numeric'],
+            'descriptor'      => ['required', 'array', 'size:128'],
+            'descriptor.*'    => ['required', 'numeric'],
+            'liveness_passed' => ['required', 'accepted'],
+            'challenge'       => ['required', 'string', 'max:60'],
         ]);
 
         $mhs = auth()->user()->mahasiswa;
@@ -39,7 +41,7 @@ class FaceController extends Controller
         $mhs->save();   // observer mencatat [diubah], bukan isinya
 
         session(['face_verified' => true]);
-        AuditLogger::record('face_daftar', $mhs);
+        AuditLogger::record('face_daftar', $mhs, null, ['liveness' => $request->input('challenge')]);
 
         return response()->json(['ok' => true, 'redirect' => route('mahasiswa.dashboard')]);
     }
@@ -59,8 +61,10 @@ class FaceController extends Controller
     public function verify(Request $request)
     {
         $request->validate([
-            'descriptor'   => ['required', 'array', 'size:128'],
-            'descriptor.*' => ['required', 'numeric'],
+            'descriptor'      => ['required', 'array', 'size:128'],
+            'descriptor.*'    => ['required', 'numeric'],
+            'liveness_passed' => ['required', 'accepted'],
+            'challenge'       => ['required', 'string', 'max:60'],
         ]);
 
         $mhs = auth()->user()->mahasiswa;
@@ -79,12 +83,18 @@ class FaceController extends Controller
 
         if ($jarak < self::THRESHOLD) {
             session(['face_verified' => true]);
-            AuditLogger::record('face_berhasil', $mhs, null, ['jarak' => round($jarak, 3)]);
+            AuditLogger::record('face_berhasil', $mhs, null, [
+                'jarak'    => round($jarak, 3),
+                'liveness' => $request->input('challenge'),
+            ]);
 
             return response()->json(['ok' => true, 'redirect' => route('mahasiswa.dashboard')]);
         }
 
-        AuditLogger::record('face_gagal', $mhs, null, ['jarak' => round($jarak, 3)]);
+        AuditLogger::record('face_gagal', $mhs, null, [
+            'jarak'    => round($jarak, 3),
+            'liveness' => $request->input('challenge'),
+        ]);
 
         return response()->json(['ok' => false, 'message' => 'Wajah tidak cocok.'], 422);
     }
