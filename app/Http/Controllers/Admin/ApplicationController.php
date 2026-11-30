@@ -311,6 +311,27 @@ class ApplicationController extends Controller
         $document->catatan           = $data['catatan'] ?? null;
         $document->save();
 
-        return back()->with('status', 'Verifikasi dokumen disimpan.');
+        $app = $document->application;
+        $pesan = 'Verifikasi dokumen disimpan.';
+
+        if ($app && empty($app->hasil_akhir)) {
+            $docs = $app->documents()->get();
+            $wajibValid = collect(['kk', 'ktm', 'penghasilan'])->every(
+                fn ($jenis) => $docs->where('jenis', $jenis)->where('status_verifikasi', 'valid')->isNotEmpty()
+            );
+            $adaTidakValid = $docs->where('status_verifikasi', 'tidak_valid')->isNotEmpty();
+
+            if ($app->status === 'diajukan' && $wajibValid && ! $adaTidakValid) {
+                $app->status = 'diverifikasi';
+                $app->save();
+                $pesan = 'Verifikasi dokumen disimpan. Semua berkas wajib valid — status pelamar otomatis naik ke Diverifikasi.';
+            } elseif ($app->status === 'diverifikasi' && $adaTidakValid) {
+                $app->status = 'diajukan';
+                $app->save();
+                $pesan = 'Dokumen ditandai tidak valid — status pelamar dikembalikan ke Diajukan agar mahasiswa dapat mengunggah revisi.';
+            }
+        }
+
+        return back()->with('status', $pesan);
     }
 }

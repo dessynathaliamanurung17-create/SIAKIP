@@ -71,6 +71,30 @@
                 </div>
             </div>
 
+            <!-- BANNER ALUR LANJUTAN (MENYAMBUNGKAN PENDAFTARAN <-> DOKUMEN) -->
+            @php
+                $wajibLengkap = isset($documents['kk'], $documents['ktm'], $documents['penghasilan']);
+            @endphp
+            @if (! $application)
+                <div class="rounded-2xl bg-blue-50 border border-blue-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="text-xs sm:text-sm text-blue-900">
+                        <span class="font-bold">Langkah 1 belum selesai:</span> Isi formulir pendaftaran beasiswa terlebih dahulu sebelum mengunggah berkas.
+                    </div>
+                    <a href="{{ route('mahasiswa.pendaftaran') }}" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition shrink-0">
+                        Isi Formulir Pendaftaran →
+                    </a>
+                </div>
+            @elseif ($application->status === 'draft' && $wajibLengkap)
+                <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                    <div class="text-xs sm:text-sm text-emerald-900">
+                        <span class="font-bold">Semua berkas wajib (KK, KTM, Penghasilan) sudah lengkap!</span> Kembali ke halaman Pendaftaran lalu klik <strong>Ajukan Pendaftaran</strong> agar berkas segera diverifikasi.
+                    </div>
+                    <a href="{{ route('mahasiswa.pendaftaran') }}" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shadow-sm shrink-0">
+                        Lanjut Ajukan Pendaftaran →
+                    </a>
+                </div>
+            @endif
+
             <!-- STATISTIK / RINGKASAN STATUS BERKAS -->
             <div id="stat-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
