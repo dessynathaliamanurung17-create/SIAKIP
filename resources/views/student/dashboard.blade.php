@@ -171,17 +171,74 @@
                         </div>
                     </div>
 
+                    @if (strtolower($application->status ?? '') === 'draft')
+                        @php
+                            $dokUploaded = $application->documents->pluck('jenis')->all();
+                            $dokWajibMap = ['kk' => 'KK', 'ktm' => 'KTM', 'penghasilan' => 'Slip Penghasilan'];
+                        @endphp
+                        <div class="rounded-2xl bg-amber-50/70 border border-amber-200/90 p-4 sm:p-5 space-y-3.5">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-amber-200/70">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                    <h4 class="font-bold text-sm text-amber-950">Ringkasan Draft Tersimpan</h4>
+                                </div>
+                                <span class="text-[11px] font-mono text-amber-800">
+                                    Terakhir disimpan: {{ optional($application->updated_at)->format('d M Y, H:i') }} WIB
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                                <div class="bg-white/80 rounded-xl p-2.5 border border-amber-100">
+                                    <span class="text-[10px] font-semibold text-slate-400 uppercase block">IPK / Semester</span>
+                                    <span class="font-bold text-slate-800 font-mono">{{ $application->ipk ?? '-' }} / Smt {{ $application->semester ?? '-' }}</span>
+                                </div>
+                                <div class="bg-white/80 rounded-xl p-2.5 border border-amber-100">
+                                    <span class="text-[10px] font-semibold text-slate-400 uppercase block">Pekerjaan Ortu</span>
+                                    <span class="font-bold text-slate-800 truncate block">{{ $application->pekerjaan_ortu ?: '-' }}</span>
+                                </div>
+                                <div class="bg-white/80 rounded-xl p-2.5 border border-amber-100">
+                                    <span class="text-[10px] font-semibold text-slate-400 uppercase block">Penghasilan Ortu</span>
+                                    <span class="font-bold text-slate-800 font-mono">
+                                        {{ is_numeric($application->penghasilan_ortu) ? 'Rp ' . number_format((float) $application->penghasilan_ortu, 0, ',', '.') : '-' }}
+                                    </span>
+                                </div>
+                                <div class="bg-white/80 rounded-xl p-2.5 border border-amber-100">
+                                    <span class="text-[10px] font-semibold text-slate-400 uppercase block">Tanggungan</span>
+                                    <span class="font-bold text-slate-800 font-mono">{{ $application->jumlah_tanggungan ?? '-' }} Orang</span>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                                <span class="text-[11px] font-semibold text-amber-900">Berkas Wajib:</span>
+                                @foreach ($dokWajibMap as $kode => $label)
+                                    @php $ada = in_array($kode, $dokUploaded, true); @endphp
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $ada ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-white text-amber-700 border-amber-200' }}">
+                                        {{ $ada ? '✓' : '○' }} {{ $label }}
+                                    </span>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
                     <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100">
                         <p class="text-xs text-slate-500">
-                            Pastikan berkas pendukung pada menu dokumen telah terunggah dengan jelas.
+                            {{ strtolower($application->status ?? '') === 'draft' ? 'Draft masih bisa diubah kapan saja sebelum Anda klik Ajukan Pendaftaran.' : 'Pastikan berkas pendukung pada menu dokumen telah terunggah dengan jelas.' }}
                         </p>
-                        <a href="{{ route('mahasiswa.pendaftaran') }}"
-                            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-xs tracking-wider uppercase transition shadow-md shadow-blue-500/20">
-                            <span>{{ $application ? 'Lihat / ubah pendaftaran' : 'Isi pendaftaran beasiswa' }}</span>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                            </svg>
-                        </a>
+                        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                            @if (strtolower($application->status ?? '') === 'draft')
+                                <a href="{{ route('mahasiswa.dokumen') }}"
+                                    class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition">
+                                    <span>Unggah Dokumen</span>
+                                </a>
+                            @endif
+                            <a href="{{ route('mahasiswa.pendaftaran') }}"
+                                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-xs tracking-wider uppercase transition shadow-md shadow-blue-500/20">
+                                <span>{{ strtolower($application->status ?? '') === 'draft' ? 'Lanjutkan Isi Draft' : 'Lihat Pendaftaran' }}</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                                </svg>
+                            </a>
+                        </div>
                     </div>
                     @else
                     <!-- Tampilan Jika Belum Mendaftar -->

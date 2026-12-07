@@ -93,6 +93,31 @@
                         <span>→</span>
                     </a>
                 </div>
+            @else
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 bg-blue-50/80 border border-blue-200/80 text-blue-900 rounded-2xl text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                        <span>
+                            @if ($application)
+                                <strong>Draft tersimpan di server</strong> (terakhir diperbarui {{ optional($application->updated_at)->format('d M Y, H:i') }} WIB).
+                            @else
+                                <strong>Mode Draft Aktif:</strong> Isian Anda otomatis dicadangkan sementara di browser agar aman jika jaringan putus atau mati lampu.
+                            @endif
+                        </span>
+                    </div>
+                    <span id="autosave-indicator" class="font-mono text-[11px] text-blue-700 shrink-0">Auto-save aktif</span>
+                </div>
+
+                <div id="draft-recovery-banner" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl shadow-sm text-xs">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span><strong>Draft lokal dipulihkan otomatis!</strong> Isian Anda sebelum jaringan putus/browser tertutup telah dikembalikan. Klik <strong>Simpan Draft</strong> agar tersimpan ke server.</span>
+                    </div>
+                    <button type="button" id="discard-local-draft"
+                        class="px-3 py-1.5 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-100 text-emerald-800 font-semibold text-[11px] shrink-0 transition">
+                        Buang Draft Lokal
+                    </button>
+                </div>
             @endif
 
             @if ($application && $application->hasil_verifikasi)
@@ -378,4 +403,84 @@
 
         </div>
     </div>
+
+    @unless ($terkunci)
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const storageKey = @json('sibeka_draft_' . ($mhs?->nim ?? auth()->id()));
+                const hasFlashSaved = @json(session()->has('status'));
+                const serverUpdatedAt = @json(optional($application?->updated_at)->timestamp ?? 0);
+                const fields = ['ipk', 'semester', 'riwayat_prestasi', 'riwayat_beasiswa', 'penghasilan_ortu', 'pekerjaan_ortu', 'jumlah_tanggungan', 'kondisi_ekonomi'];
+                const indicator = document.getElementById('autosave-indicator');
+                const banner = document.getElementById('draft-recovery-banner');
+                const discardBtn = document.getElementById('discard-local-draft');
+                const form = document.querySelector('form[action="{{ route('mahasiswa.pendaftaran.store') }}"]');
+
+                if (hasFlashSaved) {
+                    localStorage.removeItem(storageKey);
+                }
+
+                // Pulihkan draft lokal jika ada isian yang belum sempat disimpan ke server
+                try {
+                    const raw = localStorage.getItem(storageKey);
+                    if (raw) {
+                        const saved = JSON.parse(raw);
+                        if (saved && saved.savedAt && saved.savedAt > serverUpdatedAt * 1000 && saved.values) {
+                            let restored = false;
+                            fields.forEach((name) => {
+                                const el = form?.querySelector(`[name="${name}"]`);
+                                const val = saved.values[name];
+                                if (el && typeof val === 'string' && val.trim() !== '' && el.value !== val) {
+                                    el.value = val;
+                                    restored = true;
+                                }
+                            });
+                            if (restored && banner) {
+                                banner.classList.remove('hidden');
+                            }
+                        }
+                    }
+                } catch (e) {}
+
+                // Simpan otomatis ke browser setiap kali mahasiswa mengetik
+                const saveLocal = () => {
+                    const values = {};
+                    let anyFilled = false;
+                    fields.forEach((name) => {
+                        const el = form?.querySelector(`[name="${name}"]`);
+                        if (el) {
+                            values[name] = el.value;
+                            if (el.value.trim() !== '') anyFilled = true;
+                        }
+                    });
+                    if (anyFilled) {
+                        localStorage.setItem(storageKey, JSON.stringify({ savedAt: Date.now(), values }));
+                        if (indicator) {
+                            const now = new Date();
+                            const hh = String(now.getHours()).padStart(2, '0');
+                            const mm = String(now.getMinutes()).padStart(2, '0');
+                            indicator.textContent = `Auto-save lokal ${hh}:${mm}`;
+                        }
+                    }
+                };
+
+                fields.forEach((name) => {
+                    const el = form?.querySelector(`[name="${name}"]`);
+                    if (el) {
+                        el.addEventListener('input', saveLocal);
+                        el.addEventListener('change', saveLocal);
+                    }
+                });
+
+                discardBtn?.addEventListener('click', () => {
+                    localStorage.removeItem(storageKey);
+                    window.location.reload();
+                });
+
+                form?.addEventListener('submit', () => {
+                    localStorage.removeItem(storageKey);
+                });
+            });
+        </script>
+    @endunless
 </x-app-layout>

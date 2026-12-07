@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Application;
+use App\Models\AuditLog;
 use App\Models\Document;
 use App\Models\Mahasiswa;
 use App\Services\AuditLogger;
@@ -82,6 +83,16 @@ class ApplicationController extends Controller
 
         $applications = $query->paginate(10)->withQueryString();
 
+        // Peringatan keamanan 24 jam terakhir dari Audit Log
+        $since24h = now()->subDay();
+        $alertLoginGagal = AuditLog::where('created_at', '>=', $since24h)
+            ->whereIn('aksi', ['login_gagal', 'login_terkunci', 'login_admin_ditolak_di_portal_umum', 'percobaan_login_admin_ilegal'])
+            ->count();
+        $alertFaceGagal = AuditLog::where('created_at', '>=', $since24h)
+            ->where('aksi', 'face_gagal')
+            ->count();
+        $totalSecurityAlerts = $alertLoginGagal + $alertFaceGagal;
+
         return view('admin.dashboard', compact(
             'totalPendaftar',
             'berkasTerverifikasi',
@@ -98,7 +109,10 @@ class ApplicationController extends Controller
             'distStatus',
             'jumlahJurusan',
             'daftarJurusan',
-            'applications'
+            'applications',
+            'alertLoginGagal',
+            'alertFaceGagal',
+            'totalSecurityAlerts'
         ));
     }
 

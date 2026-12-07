@@ -108,13 +108,13 @@ if (root) {
         }
         setStepBadge(step1El, 'done', `1. ${turnLabel}`);
 
-        // --- TAHAP 2: DETEKSI KEDIPAN MATA (DYNAMIC EAR BASELINE) ---
+        // --- TAHAP 2: DETEKSI KEDIPAN MATA (RESPONSIF & KALIBRASI OTOMATIS) ---
         setStepBadge(step2El, 'active', '2. Kedipkan Mata');
-        setStatus('Liveness 2/2: Hadap kamera, lalu kedipkan mata Anda dengan jelas.');
+        setStatus('Liveness 2/2: Hadap kamera, lalu kedipkan mata Anda.');
 
         const start2 = Date.now();
-        let baselineSamples = [];
-        let baselineEAR = null;
+        let openSamples = [];
+        let maxEAR = 0;
         let eyesClosed = false;
         let blinked = false;
 
@@ -126,24 +126,26 @@ if (root) {
                 const lm = res.detection.landmarks;
                 const ear = (calcEAR(lm.getLeftEye()) + calcEAR(lm.getRightEye())) / 2;
 
-                if (baselineEAR === null) {
-                    baselineSamples.push(ear);
-                    if (baselineSamples.length >= 4) {
-                        baselineEAR = baselineSamples.reduce((a, b) => a + b, 0) / baselineSamples.length;
-                    }
+                if (openSamples.length < 2) {
+                    openSamples.push(ear);
+                    maxEAR = Math.max(maxEAR, ear);
                 } else {
-                    const closeThreshold = Math.min(0.25, baselineEAR * 0.82);
-                    const openThreshold = baselineEAR * 0.90;
+                    if (!eyesClosed && ear > maxEAR) {
+                        maxEAR = ear;
+                    }
+                    const closeThreshold = maxEAR * 0.89;
+                    const openThreshold = maxEAR * 0.93;
 
                     if (!eyesClosed && ear < closeThreshold) {
                         eyesClosed = true;
+                        setStatus('Kedipan terdeteksi! Buka mata kembali...');
                     } else if (eyesClosed && ear >= openThreshold) {
                         blinked = true;
                         break;
                     }
                 }
             }
-            await new Promise((r) => setTimeout(r, 120));
+            await new Promise((r) => setTimeout(r, 30));
         }
 
         if (!blinked) {

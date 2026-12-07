@@ -12,8 +12,8 @@ class ApplicationController extends Controller
     public function dashboard()
     {
         $mhs = auth()->user()->mahasiswa;
-        $application = $mhs?->application;
-        $jumlahDokumen = $application ? $application->documents()->count() : 0;
+        $application = $mhs?->application?->load('documents');
+        $jumlahDokumen = $application ? $application->documents->count() : 0;
 
         return view('student.dashboard', compact('mhs', 'application', 'jumlahDokumen'));
     }

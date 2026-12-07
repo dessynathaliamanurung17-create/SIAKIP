@@ -128,6 +128,7 @@
                                 <input id="password"
                                        :type="showPass ? 'text' : 'password'"
                                        name="password"
+                                       maxlength="64"
                                        placeholder="Masukkan kata sandi"
                                        required
                                        autocomplete="current-password"

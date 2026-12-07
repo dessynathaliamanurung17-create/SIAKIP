@@ -41,7 +41,14 @@ class RegisteredUserController extends Controller
             'jurusan'       => ['required', 'string', 'max:100'],
             'program_studi' => ['required', 'string', 'max:100'],
             'no_hp'         => ['nullable', 'regex:/^[0-9+]{8,20}$/'],
-            'password'      => ['required', 'confirmed', Rules\Password::defaults()],
+            'password'      => ['required', 'string', 'max:64', 'confirmed', Rules\Password::defaults()],
+        ], [
+            'password.min'       => 'Kata sandi minimal 8 karakter.',
+            'password.max'       => 'Kata sandi maksimal 64 karakter.',
+            'password.mixed'     => 'Kata sandi wajib mengandung minimal 1 huruf besar dan 1 huruf kecil.',
+            'password.numbers'   => 'Kata sandi wajib mengandung minimal 1 angka.',
+            'password.symbols'   => 'Kata sandi wajib mengandung minimal 1 simbol (contoh: ! @ # $ % & *).',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
         // transaksi: kalau salah satu gagal, dua-duanya dibatalkan

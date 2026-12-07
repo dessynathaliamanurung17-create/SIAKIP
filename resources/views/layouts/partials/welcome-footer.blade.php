@@ -72,33 +72,7 @@
 
             </div>
 
-
-            <!-- LAYANAN DAN INFORMASI -->
-            <div class="footer-column">
-
-                <h4>LAYANAN &amp; INFORMASI</h4>
-
-                <ul class="footer-links">
-
-                    <li>
-                        <a href="#informasi">Pusat Bantuan &amp; FAQ Beasiswa</a>
-                    </li>
-
-                    <li>
-                        <a href="#persyaratan">Syarat &amp; Ketentuan Penerima</a>
-                    </li>
-
-                    <li>
-                        <a href="#status-seleksi">Pengumuman Kelulusan Seleksi</a>
-                    </li>
-
-                    <li>
-                        <a href="#informasi">Layanan Bantuan &amp; Pengaduan</a>
-                    </li>
-
-                </ul>
-
-            </div>
+            
 
         </div>
 

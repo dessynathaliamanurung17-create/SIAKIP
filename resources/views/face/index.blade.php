@@ -59,6 +59,7 @@
                     <!-- VIDEO ELEMENT (ID, WIDTH, HEIGHT & ATTRIBUT ASLI TIDAK DIUBAH) -->
                     <video id="video" 
                            class="mx-auto rounded-2xl w-full h-auto aspect-[4/3] object-cover block bg-slate-950" 
+                           style="transform: scaleX(-1);"
                            width="480" 
                            height="360" 
                            autoplay 
