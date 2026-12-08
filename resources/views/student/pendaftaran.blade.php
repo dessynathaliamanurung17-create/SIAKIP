@@ -160,7 +160,7 @@
                     <div class="p-3 bg-white/80 rounded-xl border border-amber-100 space-y-1">
                         <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">ATURAN 01</span>
                         <p class="font-semibold text-slate-800">Standar Capaian IPK</p>
-                        <p class="text-slate-500 text-[11px]">Pastikan nilai IPK dan semester sesuai data KHS resmi dari SIAKAD kampus.</p>
+                        <p class="text-slate-500 text-[11px]">Pastikan nilai IPK dan semester sesuai data KHS resmi dari Sistem Informasi Akademik kampus.</p>
                     </div>
                     <div class="p-3 bg-white/80 rounded-xl border border-amber-100 space-y-1">
                         <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">ATURAN 02</span>
@@ -261,19 +261,20 @@
                                 <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                                     Riwayat Prestasi Akademik / Non-Akademik
                                 </label>
-                                <textarea name="riwayat_prestasi" rows="3" 
+                                <textarea name="riwayat_prestasi" rows="3" maxlength="1000"
                                     class="block w-full text-sm border-slate-200 rounded-xl focus:ring-blue-500 focus:border-blue-500 bg-slate-50/50 focus:bg-white placeholder-slate-400 transition" 
                                     placeholder="Tuliskan juara lomba, publikasi, kejuaraan, atau organisasi yang pernah diikuti (pisahkan dengan koma atau baris baru)...">{{ old('riwayat_prestasi', $application->riwayat_prestasi ?? '') }}</textarea>
-                                <p class="text-[11px] text-slate-500 mt-1">Opsional tapi menjadi poin penunjang saat seleksi</p>
+                                <p class="text-[11px] text-slate-500 mt-1">Opsional tapi menjadi poin penunjang saat seleksi (maks. 1.000 karakter)</p>
                             </div>
 
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                                     Riwayat Penerimaan Beasiswa Sebelumnya
                                 </label>
-                                <textarea name="riwayat_beasiswa" rows="3" 
+                                <textarea name="riwayat_beasiswa" rows="3" maxlength="1000"
                                     class="block w-full text-sm border-slate-200 rounded-xl focus:ring-blue-500 focus:border-blue-500 bg-slate-50/50 focus:bg-white placeholder-slate-400 transition" 
                                     placeholder="Tuliskan nama beasiswa dan tahun perolehan jika pernah menerima beasiswa sebelumnya, atau tulis 'Belum Pernah'...">{{ old('riwayat_beasiswa', $application->riwayat_beasiswa ?? '') }}</textarea>
+                                <p class="text-[11px] text-slate-500 mt-1">Maks. 1.000 karakter</p>
                             </div>
                         </div>
                     </div>
@@ -317,7 +318,7 @@
                                     <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                                         Pekerjaan Orang Tua <span class="text-red-500">*</span>
                                     </label>
-                                    <input type="text" name="pekerjaan_ortu" value="{{ old('pekerjaan_ortu', $application->pekerjaan_ortu ?? '') }}" 
+                                    <input type="text" name="pekerjaan_ortu" maxlength="100" value="{{ old('pekerjaan_ortu', $application->pekerjaan_ortu ?? '') }}" 
                                         class="block w-full text-sm font-semibold border-slate-200 rounded-xl focus:ring-blue-500 focus:border-blue-500 bg-slate-50/50 focus:bg-white placeholder-slate-400 transition" 
                                         placeholder="Contoh: Petani / Wiraswasta" required>
                                 </div>
@@ -337,9 +338,13 @@
                                 <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                                     Deskripsi Kondisi Ekonomi Keluarga <span class="text-red-500">*</span>
                                 </label>
-                                <textarea name="kondisi_ekonomi" rows="3" 
+                                <textarea id="kondisi_ekonomi" name="kondisi_ekonomi" rows="4" maxlength="2000"
                                     class="block w-full text-sm border-slate-200 rounded-xl focus:ring-blue-500 focus:border-blue-500 bg-slate-50/50 focus:bg-white placeholder-slate-400 transition" 
                                     placeholder="Jelaskan secara ringkas kondisi tempat tinggal, kepemilikan rumah, kondisi finansial keluarga, serta alasan membutuhkan beasiswa..." required>{{ old('kondisi_ekonomi', $application->kondisi_ekonomi ?? '') }}</textarea>
+                                <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                                    <span>Jelaskan secara jelas namun ringkas</span>
+                                    <span id="kondisi-ekonomi-counter" class="font-medium tabular-nums">{{ mb_strlen(old('kondisi_ekonomi', $application->kondisi_ekonomi ?? '')) }} / 2000 karakter</span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -415,6 +420,16 @@
                 const banner = document.getElementById('draft-recovery-banner');
                 const discardBtn = document.getElementById('discard-local-draft');
                 const form = document.querySelector('form[action="{{ route('mahasiswa.pendaftaran.store') }}"]');
+                const kondisiEkonomiEl = document.getElementById('kondisi_ekonomi');
+                const kondisiEkonomiCounter = document.getElementById('kondisi-ekonomi-counter');
+
+                const updateKondisiCounter = () => {
+                    if (!kondisiEkonomiEl || !kondisiEkonomiCounter) return;
+                    const len = kondisiEkonomiEl.value.length;
+                    const max = Number(kondisiEkonomiEl.getAttribute('maxlength') || 2000);
+                    kondisiEkonomiCounter.textContent = `${len} / ${max} karakter`;
+                    kondisiEkonomiCounter.classList.toggle('text-red-600', len >= max);
+                };
 
                 if (hasFlashSaved) {
                     localStorage.removeItem(storageKey);
@@ -471,6 +486,9 @@
                         el.addEventListener('change', saveLocal);
                     }
                 });
+
+                kondisiEkonomiEl?.addEventListener('input', updateKondisiCounter);
+                updateKondisiCounter();
 
                 discardBtn?.addEventListener('click', () => {
                     localStorage.removeItem(storageKey);

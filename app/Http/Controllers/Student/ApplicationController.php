@@ -45,7 +45,23 @@ class ApplicationController extends Controller
             'penghasilan_ortu'  => ['required', 'numeric', 'min:0'],
             'pekerjaan_ortu'    => ['required', 'string', 'max:100'],
             'jumlah_tanggungan' => ['required', 'integer', 'between:1,20'],
-            'kondisi_ekonomi'   => ['required', 'string', 'max:500'],
+            'kondisi_ekonomi'   => ['required', 'string', 'max:2000'],
+        ], [
+            'required' => ':attribute wajib diisi.',
+            'numeric'  => ':attribute harus berupa angka.',
+            'integer'  => ':attribute harus berupa bilangan bulat.',
+            'between'  => ':attribute harus di antara :min sampai :max.',
+            'min'      => ':attribute minimal :min.',
+            'max'      => ':attribute tidak boleh lebih dari :max karakter.',
+        ], [
+            'ipk'               => 'IPK',
+            'semester'          => 'Semester',
+            'riwayat_prestasi'  => 'Riwayat prestasi',
+            'riwayat_beasiswa'  => 'Riwayat beasiswa',
+            'penghasilan_ortu'  => 'Penghasilan orang tua',
+            'pekerjaan_ortu'    => 'Pekerjaan orang tua',
+            'jumlah_tanggungan' => 'Jumlah tanggungan',
+            'kondisi_ekonomi'   => 'Deskripsi kondisi ekonomi keluarga',
         ]);
 
         $application ??= new Application(['mahasiswa_nim' => $mhs->nim]);

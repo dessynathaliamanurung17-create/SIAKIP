@@ -259,7 +259,14 @@ class ApplicationController extends Controller
         $application->status_wawancara = $data['status_wawancara'];
         $application->jadwal_wawancara = $data['jadwal_wawancara'] ?? null;
         $application->skor             = $data['skor'] ?? null;
-        $application->hasil_akhir      = $data['hasil_akhir'] ?? null;
+        if ($request->has('hasil_akhir')) {
+            $application->hasil_akhir = $data['hasil_akhir'] ?: null;
+        }
+
+        if (! $application->isDirty()) {
+            return back()->with('info', 'Tidak ada perubahan data seleksi untuk disimpan.');
+        }
+
         $application->save(); // observer mencatat siapa, kapan, apa yang berubah
 
         return back()->with('status', 'Data seleksi berhasil disimpan.');
@@ -316,6 +323,12 @@ class ApplicationController extends Controller
 
     public function verifikasiDokumen(Request $request, Document $document)
     {
+        if (! empty($document->application?->hasil_akhir)) {
+            return back()->withErrors([
+                'dokumen' => 'Verifikasi dokumen terkunci karena keputusan hasil akhir sudah ditetapkan.',
+            ]);
+        }
+
         $data = $request->validate([
             'status_verifikasi' => ['required', 'in:valid,tidak_valid'],
             'catatan'           => ['nullable', 'string', 'max:500'],
@@ -323,6 +336,11 @@ class ApplicationController extends Controller
 
         $document->status_verifikasi = $data['status_verifikasi'];
         $document->catatan           = $data['catatan'] ?? null;
+
+        if (! $document->isDirty()) {
+            return back()->with('info', 'Tidak ada perubahan verifikasi pada dokumen ini.');
+        }
+
         $document->save();
 
         $app = $document->application;

@@ -88,6 +88,15 @@
                 </div>
             @endif
 
+            @if (session('info'))
+                <div class="flex items-center gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-medium shadow-sm">
+                    <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <span>{{ session('info') }}</span>
+                </div>
+            @endif
+
             @if ($errors->any())
                 <div class="flex items-start gap-3 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm shadow-sm">
                     <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
@@ -298,27 +307,64 @@
                                     </div>
 
                                     <!-- FORM VERIFIKASI PER DOKUMEN -->
-                                    <form method="POST" action="{{ route('admin.dokumen.verifikasi', $doc) }}"
-                                        class="pt-3 border-t border-slate-200/70 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                                        @csrf
-                                        @method('PUT')
+                                    @php
+                                        $hasilFinal = ! empty($application->hasil_akhir);
+                                        $sudahValid = $docStatus === 'valid';
+                                    @endphp
 
-                                        <select name="status_verifikasi"
-                                            class="text-xs font-semibold bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                                            <option value="valid" @selected($doc->status_verifikasi === 'valid')>Valid</option>
-                                            <option value="tidak_valid" @selected($doc->status_verifikasi === 'tidak_valid')>Tidak Valid (Revisi)</option>
-                                        </select>
+                                    @if ($hasilFinal)
+                                        <div class="pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                                            <span>{{ $doc->catatan ? 'Catatan: ' . $doc->catatan : 'Tidak ada catatan verifikasi.' }}</span>
+                                            <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                                Terkunci (hasil akhir ditetapkan)
+                                            </span>
+                                        </div>
+                                    @else
+                                        @if ($sudahValid)
+                                            <div id="doc-summary-{{ $doc->id }}" class="pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
+                                                <p class="text-xs text-slate-500">
+                                                    {{ $doc->catatan ? 'Catatan: ' . $doc->catatan : 'Dokumen telah diverifikasi Valid.' }}
+                                                </p>
+                                                <button type="button"
+                                                    onclick="document.getElementById('doc-summary-{{ $doc->id }}').classList.add('hidden'); document.getElementById('doc-form-{{ $doc->id }}').classList.remove('hidden');"
+                                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 font-semibold text-xs border border-slate-200 transition">
+                                                    Ubah
+                                                </button>
+                                            </div>
+                                        @endif
 
-                                        <input type="text" name="catatan" value="{{ $doc->catatan }}"
-                                            placeholder="Tambahkan catatan verifikasi (opsional)..."
-                                            class="flex-1 text-xs bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                        <form id="doc-form-{{ $doc->id }}" method="POST" action="{{ route('admin.dokumen.verifikasi', $doc) }}"
+                                            class="{{ $sudahValid ? 'hidden ' : '' }}pt-3 border-t border-slate-200/70 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                                            @csrf
+                                            @method('PUT')
 
-                                        <button type="submit"
-                                            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-xs transition shadow-sm shrink-0">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                            <span>Simpan</span>
-                                        </button>
-                                    </form>
+                                            <select name="status_verifikasi"
+                                                class="text-xs font-semibold bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                                <option value="valid" @selected($doc->status_verifikasi === 'valid')>Valid</option>
+                                                <option value="tidak_valid" @selected($doc->status_verifikasi === 'tidak_valid')>Tidak Valid (Revisi)</option>
+                                            </select>
+
+                                            <input type="text" name="catatan" value="{{ $doc->catatan }}"
+                                                placeholder="Tambahkan catatan verifikasi (opsional)..."
+                                                class="flex-1 text-xs bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+
+                                            <div class="flex items-center gap-2 shrink-0">
+                                                @if ($sudahValid)
+                                                    <button type="button"
+                                                        onclick="document.getElementById('doc-form-{{ $doc->id }}').classList.add('hidden'); document.getElementById('doc-summary-{{ $doc->id }}').classList.remove('hidden');"
+                                                        class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 font-semibold text-xs border border-slate-200 transition">
+                                                        Batal
+                                                    </button>
+                                                @endif
+                                                <button type="submit"
+                                                    class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-xs transition shadow-sm">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                                    <span>Simpan</span>
+                                                </button>
+                                            </div>
+                                        </form>
+                                    @endif
                                 </div>
                             @empty
                                 <div class="py-10 text-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/50">
@@ -334,22 +380,12 @@
                 <!-- KOLOM KANAN: PANEL PROSES SELEKSI (STICKY) -->
                 <div class="lg:col-span-1 lg:sticky lg:top-6">
                     <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-7 space-y-5">
-                        <div class="pb-3 border-b border-slate-100">
+                        <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-2">
                             <h3 class="font-bold text-base text-slate-900">Proses Seleksi</h3>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $semuaValid ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200' }}">
+                                Berkas {{ $validDocs }}/{{ $totalDocs }} Valid
+                            </span>
                         </div>
-
-                        <!-- INFO INTEGRITAS DOKUMEN -->
-                        @if ($semuaValid)
-                            <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-medium flex items-start gap-2">
-                                <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                <span>Semua dokumen sudah valid. Hasil akhir dapat ditetapkan.</span>
-                            </div>
-                        @else
-                            <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium flex items-start gap-2">
-                                <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                <span>Hasil akhir hanya bisa ditetapkan setelah seluruh dokumen berstatus <b>Valid</b>.</span>
-                            </div>
-                        @endif
 
                         <!-- HUBUNGI WAWANCARA VIA WHATSAPP -->
                         @if ($waUrl)
@@ -425,12 +461,23 @@
                                 <label for="hasil_akhir" class="block text-xs font-semibold text-slate-600 mb-1.5">
                                     Keputusan Hasil Akhir
                                 </label>
-                                <select id="hasil_akhir" name="hasil_akhir"
-                                    class="w-full text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                <select id="hasil_akhir" name="hasil_akhir" @disabled(! $semuaValid)
+                                    class="w-full text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-800 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed">
                                     <option value="">(Belum Ditetapkan)</option>
                                     <option value="diterima" @selected(old('hasil_akhir', $application->hasil_akhir) === 'diterima')>Diterima</option>
                                     <option value="ditolak" @selected(old('hasil_akhir', $application->hasil_akhir) === 'ditolak')>Ditolak</option>
                                 </select>
+                                @if ($semuaValid)
+                                    <p class="mt-1.5 text-[11px] font-medium text-emerald-700 flex items-center gap-1">
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                        <span>Seluruh dokumen valid. Hasil akhir siap ditetapkan.</span>
+                                    </p>
+                                @else
+                                    <p class="mt-1.5 text-[11px] font-medium text-amber-700 flex items-start gap-1">
+                                        <svg class="w-3.5 h-3.5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                        <span>Terkunci — hasil akhir hanya bisa ditetapkan setelah seluruh dokumen berstatus <b>Valid</b>.</span>
+                                    </p>
+                                @endif
                             </div>
 
                             <button type="submit"

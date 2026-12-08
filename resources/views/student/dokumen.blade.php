@@ -400,7 +400,7 @@
                                 <p class="text-[11px] text-slate-500">
                                     Status:
                                     <span class="font-semibold text-slate-700 capitalize">
-                                        {{ $doc->status_verifikasi }}
+                                        {{ str_replace('_', ' ', $doc->status_verifikasi) }}
                                     </span>
                                 </p>
                             </div>
@@ -443,37 +443,75 @@
 
                     @endif
 
-                    <!-- Form Upload / Ganti Berkas (Logika Backend 100% Asli) -->
-                    <form method="POST"
-                        action="{{ route('mahasiswa.dokumen.store') }}"
-                        enctype="multipart/form-data"
-                        class="pt-2 flex flex-col sm:flex-row sm:items-center gap-3">
+                    <!-- Form Upload / Ganti Berkas (Sinkron dengan Aturan Integritas Backend) -->
+                    @php
+                        $bolehRevisiDoc = $application
+                            && $application->status === 'diajukan'
+                            && $doc
+                            && $doc->status_verifikasi === 'tidak_valid';
+                        $bolehUpload = $application && ($application->status === 'draft' || $bolehRevisiDoc);
+                    @endphp
 
-                        @csrf
+                    @if ($bolehUpload)
+                        <form method="POST"
+                            action="{{ route('mahasiswa.dokumen.store') }}"
+                            enctype="multipart/form-data"
+                            class="pt-2 flex flex-col sm:flex-row sm:items-center gap-3">
 
-                        <input type="hidden" name="jenis" value="{{ $kode }}">
+                            @csrf
 
-                        <div class="relative flex-1">
-                            <input type="file"
-                                name="berkas"
-                                accept=".pdf,.jpg,.jpeg,.png"
-                                required
-                                class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 border border-slate-200 rounded-xl cursor-pointer bg-slate-50/50 focus:outline-none transition">
-                        </div>
+                            <input type="hidden" name="jenis" value="{{ $kode }}">
 
-                        <button type="submit"
-                            class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold text-white {{ $doc ? 'bg-slate-800 hover:bg-slate-900' : 'bg-blue-600 hover:bg-blue-700' }} shadow-sm transition">
+                            <div class="relative flex-1">
+                                <input type="file"
+                                    name="berkas"
+                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    required
+                                    class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 border border-slate-200 rounded-xl cursor-pointer bg-slate-50/50 focus:outline-none transition">
+                            </div>
 
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke="currentColor" stroke-width="2"
-                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                            <button type="submit"
+                                class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold text-white {{ $bolehRevisiDoc ? 'bg-blue-600 hover:bg-blue-700' : ($doc ? 'bg-slate-800 hover:bg-slate-900' : 'bg-blue-600 hover:bg-blue-700') }} shadow-sm transition">
+
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke="currentColor" stroke-width="2"
+                                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                                </svg>
+
+                                <span>
+                                    {{ $bolehRevisiDoc ? 'Unggah Revisi' : ($doc ? 'Ganti Berkas' : 'Unggah Berkas') }}
+                                </span>
+                            </button>
+                        </form>
+                    @elseif (! $application)
+                        <div class="pt-1 flex items-center gap-2 text-xs text-slate-500">
+                            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                             </svg>
-
-                            <span>
-                                {{ $doc ? 'Ganti Berkas' : 'Unggah Berkas' }}
-                            </span>
-                        </button>
-                    </form>
+                            <span>Isi formulir pendaftaran terlebih dahulu sebelum mengunggah berkas.</span>
+                        </div>
+                    @elseif ($doc && $doc->status_verifikasi === 'valid')
+                        <div class="pt-1 flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50/70 border border-emerald-200/80 rounded-xl px-3.5 py-2.5">
+                            <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                            <span>Berkas sudah dinyatakan <b>Valid</b> dan terkunci.</span>
+                        </div>
+                    @elseif ($application->status === 'diajukan')
+                        <div class="pt-1 flex items-center gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+                            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                            <span>Berkas terkunci selama proses verifikasi. Penggantian hanya dibuka jika admin menandai dokumen ini sebagai <b>Tidak Valid (Revisi)</b>.</span>
+                        </div>
+                    @else
+                        <div class="pt-1 flex items-center gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+                            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                            <span>Pendaftaran berstatus <b class="capitalize">{{ $application->status }}</b>. Perubahan berkas sudah terkunci.</span>
+                        </div>
+                    @endif
 
                 </div>
                 @endforeach
