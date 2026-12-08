@@ -243,12 +243,12 @@ class ApplicationController extends Controller
             'hasil_akhir'      => ['nullable', 'in:diterima,ditolak'],
         ]);
 
-        // aturan integritas: hasil akhir hanya boleh ditetapkan jika semua dokumen valid
-        if (! empty($data['hasil_akhir'])) {
+        // aturan integritas: pelamar hanya boleh ditetapkan Diterima jika semua dokumen valid
+        if (($data['hasil_akhir'] ?? null) === 'diterima') {
             $docs = $application->documents;
             if ($docs->isEmpty() || $docs->where('status_verifikasi', '!=', 'valid')->isNotEmpty()) {
                 return back()->withErrors([
-                    'hasil_akhir' => 'Hasil akhir hanya bisa ditetapkan setelah semua dokumen berstatus valid.',
+                    'hasil_akhir' => 'Keputusan Diterima hanya bisa ditetapkan setelah semua dokumen berstatus valid.',
                 ])->withInput();
             }
         }
@@ -360,7 +360,7 @@ class ApplicationController extends Controller
             } elseif ($app->status === 'diverifikasi' && $adaTidakValid) {
                 $app->status = 'diajukan';
                 $app->save();
-                $pesan = 'Dokumen ditandai tidak valid — status pelamar dikembalikan ke Diajukan agar mahasiswa dapat mengunggah revisi.';
+                $pesan = 'Dokumen ditandai tidak valid — status verifikasi dibatalkan karena pelamar tidak memenuhi syarat berkas.';
             }
         }
 
